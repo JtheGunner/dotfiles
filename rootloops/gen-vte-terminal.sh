@@ -12,7 +12,7 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 . "$here/palette.env"
 
 command -v gsettings >/dev/null 2>&1 || { echo "gsettings not found - skipping VTE profile"; exit 0; }
-gsettings list-schemas 2>/dev/null | grep -q '^org.gnome.Terminal.ProfilesList$' || {
+grep -q '^org.gnome.Terminal.ProfilesList$' <<<"$(gsettings list-schemas 2>/dev/null)" || {
   echo "GNOME Terminal schema not present - skipping VTE profile"; exit 0
 }
 
