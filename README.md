@@ -524,6 +524,9 @@ on Ubuntu and macOS, bootstraps a fresh Ubuntu runner twice and checks the
 result with `tests/bootstrap-smoke.sh`, and scans the full history for secrets
 with [gitleaks](https://github.com/gitleaks/gitleaks).
 
+[`dependabot-review.yml`](.github/workflows/dependabot-review.yml) requests a
+review from the repository owner on every Dependabot pull request.
+
 > [!WARNING]
 > `tests/bootstrap-smoke.sh` inspects the real `$HOME` after a full bootstrap.
 > Run it only on a disposable machine or container.
