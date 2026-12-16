@@ -21,10 +21,11 @@ jobs:
       matrix:
         os: [ubuntu-latest, macos-latest]
     # The Linux leg runs on the self-hosted runner; the matrix value stays
-    # "ubuntu-latest" so the required check names do not change. Fork PRs never
+    # "ubuntu-latest" so the required check names do not change. The macOS leg
+    # runs on the self-hosted Mac under the same conditions. Fork PRs never
     # reach the self-hosted runner (it has the host Docker socket); neither do
     # Dependabot PRs, whose workflow changes are unreviewed until merged.
-    runs-on: ${{ matrix.os == 'macos-latest' && 'macos-latest' || ((github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]' && !startsWith(github.event.pull_request.head.ref, 'dependabot/'))) && fromJSON('["self-hosted","Linux","X64","docker"]') || 'ubuntu-latest') }}
+    runs-on: ${{ matrix.os == 'macos-latest' && ((github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]' && !startsWith(github.event.pull_request.head.ref, 'dependabot/'))) && fromJSON('["self-hosted","macOS","ARM64"]') || 'macos-latest') || ((github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]' && !startsWith(github.event.pull_request.head.ref, 'dependabot/'))) && fromJSON('["self-hosted","Linux","X64","docker"]') || 'ubuntu-latest') }}
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -39,7 +40,7 @@ jobs:
             $SUDO apt-get update -qq
             $SUDO apt-get install -y -qq zsh shellcheck
           else
-            brew install shellcheck
+            command -v shellcheck >/dev/null || brew install shellcheck
           fi
       - run: make lint
       - run: make test
