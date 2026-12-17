@@ -20,7 +20,7 @@ adjust-cell-width = 8%
 # ─── Cursor ─────────────────────────────────────────────────────────────
 cursor-style = block
 cursor-style-blink = false
-shell-integration-features = no-cursor
+shell-integration-features = no-cursor,sudo
 adjust-cursor-thickness = 2
 adjust-cursor-height = 1
 # cursor trail effect (sahaj-b/ghostty-cursor-shaders)

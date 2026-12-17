@@ -29,6 +29,8 @@ check "includes the generated keybinds file" \
   "grep -qxF 'config-file = ?~/.config/ghostty-keybinds.conf' '$GHOSTTY/config'"
 check "still includes the per-machine overrides last" \
   "[ \"\$(grep -n '^config-file' '$GHOSTTY/config' | tail -1 | cut -d= -f2- | tr -d ' ?')\" = '~/.config/ghostty.local' ]"
+check "keeps terminfo under sudo without the shell-integration cursor" \
+  "grep -qxF 'shell-integration-features = no-cursor,sudo' '$GHOSTTY/config'"
 
 echo ">> parity"
 check "both files bind the same actions" "[ \"\$(actions '$MAC')\" = \"\$(actions '$LINUX')\" ]"
