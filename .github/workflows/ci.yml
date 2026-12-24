@@ -20,12 +20,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest]
-    # The Linux leg runs on the self-hosted runner; the matrix value stays
-    # "ubuntu-latest" so the required check names do not change. The macOS leg
-    # runs on the self-hosted Mac under the same conditions. Fork PRs never
-    # reach the self-hosted runner (it has the host Docker socket); neither do
-    # Dependabot PRs, whose workflow changes are unreviewed until merged.
-    runs-on: ${{ matrix.os == 'macos-latest' && ((github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]' && !startsWith(github.event.pull_request.head.ref, 'dependabot/'))) && fromJSON('["self-hosted","macOS","ARM64"]') || 'macos-latest') || ((github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]' && !startsWith(github.event.pull_request.head.ref, 'dependabot/'))) && fromJSON('["self-hosted","Linux","X64","docker"]') || 'ubuntu-latest') }}
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -34,13 +29,10 @@ jobs:
       - name: Install zsh + shellcheck
         run: |
           if [ "$RUNNER_OS" = Linux ]; then
-            # The self-hosted runner image runs as root and ships no sudo.
-            SUDO=""
-            [ "$(id -u)" -eq 0 ] || SUDO="sudo"
-            $SUDO apt-get update -qq
-            $SUDO apt-get install -y -qq zsh shellcheck
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq zsh shellcheck
           else
-            command -v shellcheck >/dev/null || brew install shellcheck
+            brew install shellcheck
           fi
       - run: make lint
       - run: make test
@@ -88,23 +80,15 @@ jobs:
 
   secrets:
     name: secret scan (full history)
-    # Self-hosted runner for trusted runs only (see lint-test); other PRs stay on
-    # GitHub's runners.
-    runs-on: ${{ (github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]' && !startsWith(github.event.pull_request.head.ref, 'dependabot/'))) && fromJSON('["self-hosted","Linux","X64","docker"]') || 'ubuntu-latest' }}
+    runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
-      # `docker run -v "$PWD:/repo"` resolves $PWD on the Docker host, which is
-      # not the runner's path when the runner itself is a container. Copy the
-      # checkout into the scan container instead; this works on both runner kinds.
       - name: gitleaks
         run: |
-          cid="$(docker create \
+          docker run --rm -v "$PWD:/repo" \
             zricethezav/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f \
-            git /repo --no-banner --redact -v)"
-          trap 'docker rm -f "$cid" >/dev/null' EXIT
-          docker cp "$PWD/." "$cid:/repo"
-          docker start -a "$cid"
+            git /repo --no-banner --redact -v
